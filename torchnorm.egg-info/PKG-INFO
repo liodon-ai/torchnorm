@@ -1,8 +1,0 @@
-Metadata-Version: 2.4
-Name: torchnorm
-Version: 0.1.0
-Summary: Fused Triton kernels for normalisation layers
-Requires-Python: >=3.9
-Requires-Dist: torch>=2.0
-Provides-Extra: triton
-Requires-Dist: triton>=2.1; extra == "triton"
