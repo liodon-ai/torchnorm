@@ -116,6 +116,16 @@ No flags to set. Installing `triton` is the only opt-in required.
 | Triton | ≥ 2.1 (optional) |
 | CUDA | any version supported by your PyTorch build |
 
+## Related projects
+
+| Project | Focus | Install |
+|---|---|---|
+| [Liger Kernel](https://github.com/linkedin/Liger-Kernel) | Full training suite: RMSNorm + RoPE + SwiGLU + CrossEntropy + model patching | `pip install liger-kernel` |
+| [flash-attn](https://github.com/Dao-AILab/flash-attention) | Flash Attention + fused ops including LayerNorm | build from source |
+| [torchembed](https://github.com/liodon-ai/torchembed) | Companion library: RoPE (rotate-half & adjacent-pairs), ALiBi, patch, categorical embeddings | `pip install torchembed` |
+
+**torchnorm vs Liger Kernel**: Liger patches entire model classes at import time — ideal when you want the full optimization suite with `use_liger_kernel=True`. torchnorm provides individual `nn.Module` drop-ins without model patching — useful when building custom architectures or when you only need the norm layers.
+
 ## Part of the Liodon AI stack
 
 - [**torchembed**](https://github.com/liodon-ai/torchembed) — fused kernels for embedding layers (RoPE, patch, categorical)
