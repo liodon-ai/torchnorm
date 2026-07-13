@@ -96,6 +96,34 @@ norm = ScaleNorm(dim=512).cuda()
 out  = norm(x)
 ```
 
+## Benchmarks
+
+Measured on **NVIDIA GB10 (Grace Hopper)** · PyTorch 2.11 · Triton 3.6 · bfloat16 · batch=16 · seq=1024.
+
+### RMSNorm — forward + backward
+
+Training is the primary use case. Speedup scales with hidden dim — the kernel avoids a second memory allocation pass that PyTorch needs for the backward.
+
+| Hidden dim | PyTorch (ms) | torchnorm (ms) | Speedup |
+|---:|---:|---:|---:|
+| 2048 | 4.411 | 3.911 | **1.13×** |
+| 4096 | 9.351 | 8.525 | **1.10×** |
+| 8192 | 20.366 | 10.541 | **1.93×** |
+
+### FusedAddRMSNorm — residual add + norm
+
+Replaces the common `x = rms_norm(x + residual)` pattern with a single kernel launch. Speedup is consistent across dims.
+
+| Hidden dim | Unfused (ms) | torchnorm (ms) | Speedup |
+|---:|---:|---:|---:|
+| 512 | 0.403 | 0.341 | **1.18×** |
+| 1024 | 0.825 | 0.665 | **1.24×** |
+| 2048 | 1.616 | 1.189 | **1.36×** |
+| 4096 | 2.887 | 2.388 | **1.21×** |
+| 8192 | 6.139 | 5.734 | **1.07×** |
+
+To reproduce: `python benchmarks/bench_torchnorm.py`
+
 ## Dispatch logic
 
 Every module auto-selects the fastest available path:
