@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "torchnorm"
-version = "0.1.1"
+version = "0.1.2"
 description = "Fused Triton kernels for RMSNorm, LayerNorm, FusedAddRMSNorm, GroupNorm, InstanceNorm, ScaleNorm"
 readme = "README.md"
 license = { text = "MIT" }

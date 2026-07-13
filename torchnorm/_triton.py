@@ -107,7 +107,7 @@ if _TRITON:
 if _TRITON:
     @triton.jit
     def _fused_add_rms_norm_fwd_kernel(
-        X, R, W, Y,
+        X, R, W, Y, R_OUT,
         stride,
         D, eps,
         BLOCK: tl.constexpr,
@@ -119,7 +119,7 @@ if _TRITON:
         x = tl.load(X + row * stride + cols, mask=mask, other=0.0).to(tl.float32)
         r = tl.load(R + row * stride + cols, mask=mask, other=0.0).to(tl.float32)
         h = x + r
-        tl.store(R + row * stride + cols, h, mask=mask)  # update residual in-place
+        tl.store(R_OUT + row * stride + cols, h.to(tl.bfloat16), mask=mask)
 
         rms_inv = tl.rsqrt(tl.sum(h * h, 0) / D + eps)
         x_hat   = h * rms_inv
@@ -160,17 +160,18 @@ if _TRITON:
             shape = x.shape
             D     = shape[-1]
             x2d   = x.contiguous().view(-1, D)
-            r2d   = residual.contiguous().view(-1, D).clone()  # updated in-place by kernel
+            r2d   = residual.contiguous().view(-1, D)
             N     = x2d.shape[0]
             BLOCK = _block(D)
             out   = torch.empty_like(x2d)
+            r_out = torch.empty_like(r2d)  # updated residual written by kernel, no pre-clone needed
             _fused_add_rms_norm_fwd_kernel[(N,)](
-                x2d, r2d, weight, out, x2d.stride(0), D, eps, BLOCK=BLOCK,
+                x2d, r2d, weight, out, r_out, x2d.stride(0), D, eps, BLOCK=BLOCK,
             )
-            ctx.save_for_backward(r2d, weight)
+            ctx.save_for_backward(r_out, weight)
             ctx.eps   = eps
             ctx.BLOCK = BLOCK
-            return out.view(shape), r2d.view(shape)
+            return out.view(shape), r_out.view(shape)
 
         @staticmethod
         def backward(ctx, dy, dr_pass):
