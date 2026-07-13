@@ -4,13 +4,41 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "torchnorm"
-version = "0.1.0"
-description = "Fused Triton kernels for normalisation layers"
+version = "0.1.1"
+description = "Fused Triton kernels for RMSNorm, LayerNorm, FusedAddRMSNorm, GroupNorm, InstanceNorm, ScaleNorm"
+readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.9"
+authors = [{ name = "Liodon AI", email = "py.oss.ml@gmail.com" }]
+keywords = [
+    "pytorch", "triton", "normalization", "rmsnorm", "layernorm",
+    "deep-learning", "transformers", "llm", "fused-kernels",
+    "gpu", "cuda", "training", "llama", "mistral",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = ["torch>=2.0"]
 
 [project.optional-dependencies]
 triton = ["triton>=2.1"]
+dev = ["pytest>=7.0", "pytest-cov", "ruff", "triton>=2.1"]
+
+[project.urls]
+Homepage = "https://github.com/liodon-ai/torchnorm"
+Repository = "https://github.com/liodon-ai/torchnorm"
+Issues = "https://github.com/liodon-ai/torchnorm/issues"
+"Part of" = "https://github.com/liodon-ai/torchembed"
 
 [tool.setuptools.packages.find]
 where = ["."]
