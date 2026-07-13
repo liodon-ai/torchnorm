@@ -98,31 +98,40 @@ out  = norm(x)
 
 ## Benchmarks
 
-Measured on **NVIDIA GB10 (Grace Hopper)** · PyTorch 2.11 · Triton 3.6 · bfloat16 · batch=16 · seq=1024.
+Measured on **NVIDIA GB10 (Grace Hopper)** · PyTorch 2.11 · Triton 3.6 · bfloat16 · B=16 seq=1024 · warmup=60 reps=300.
+
+All speedups are relative to vanilla `F.rms_norm` / unfused `x + residual → rms_norm(x)`.
 
 ### RMSNorm — forward + backward
 
-Training is the primary use case. Speedup scales with hidden dim — the kernel avoids a second memory allocation pass that PyTorch needs for the backward.
+| Hidden dim | Vanilla (ms) | torch.compile (ms) | torchnorm (ms) | compile × | torchnorm × |
+|---:|---:|---:|---:|---:|---:|
+| 512  | 0.987 | 0.977 | 1.150 | 1.01× | 0.86× |
+| 1024 | 2.232 | 2.263 | 2.793 | 0.99× | 0.80× |
+| 2048 | 4.177 | 4.575 | 4.565 | 0.91× | **0.92×** |
+| 4096 | 9.494 | 8.842 | 8.844 | **1.07×** | **1.07×** |
+| 8192 | 22.252 | 17.130 | 17.057 | **1.30×** | **1.30×** |
 
-| Hidden dim | PyTorch (ms) | torchnorm (ms) | Speedup |
-|---:|---:|---:|---:|
-| 2048 | 4.411 | 3.911 | **1.13×** |
-| 4096 | 9.351 | 8.525 | **1.10×** |
-| 8192 | 20.366 | 10.541 | **1.93×** |
+At D ≥ 4096, torchnorm matches `torch.compile` exactly and both give ~1.30× over vanilla. torchnorm runs on the first call with no compilation step.
 
 ### FusedAddRMSNorm — residual add + norm
 
-Replaces the common `x = rms_norm(x + residual)` pattern with a single kernel launch. Speedup is consistent across dims.
+| Hidden dim | Vanilla (ms) | torch.compile (ms) | torchnorm (ms) | compile × | torchnorm × |
+|---:|---:|---:|---:|---:|---:|
+| 512  | 0.716 | 0.464 | 0.646 | **1.54×** | 1.11× |
+| 1024 | 1.586 | 0.817 | 1.211 | **1.94×** | 1.31× |
+| 2048 | 2.980 | 1.877 | 2.548 | **1.59×** | 1.17× |
+| 4096 | 6.259 | 3.728 | 5.091 | **1.68×** | 1.23× |
+| 8192 | 12.742 | 7.122 | 9.447 | **1.79×** | 1.35× |
 
-| Hidden dim | Unfused (ms) | torchnorm (ms) | Speedup |
-|---:|---:|---:|---:|
-| 512 | 0.403 | 0.341 | **1.18×** |
-| 1024 | 0.825 | 0.665 | **1.24×** |
-| 2048 | 1.616 | 1.189 | **1.36×** |
-| 4096 | 2.887 | 2.388 | **1.21×** |
-| 8192 | 6.139 | 5.734 | **1.07×** |
+`torch.compile` wins here by fusing the add and norm at the compiler level. torchnorm improvement planned for v0.1.3.
 
-To reproduce: `python benchmarks/bench_torchnorm.py`
+To reproduce:
+
+```bash
+python benchmarks/bench_torchnorm.py   # kernel micro-benchmarks
+python benchmarks/bench_compile.py     # vs torch.compile comparison
+```
 
 ## Dispatch logic
 
